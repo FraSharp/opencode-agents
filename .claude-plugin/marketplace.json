@@ -1,0 +1,14 @@
+{
+  "name": "opencode-agents",
+  "description": "Claude Code subagents that run on an OpenCode Go subscription.",
+  "owner": {
+    "name": "FraSharp"
+  },
+  "plugins": [
+    {
+      "name": "opencode-agents",
+      "source": "./",
+      "description": "Claude Code subagents that run on an OpenCode Go subscription: an investigator, an implement-and-review worker loop, an implementer and a reviewer, plus a playbook skill for leading them."
+    }
+  ]
+}
