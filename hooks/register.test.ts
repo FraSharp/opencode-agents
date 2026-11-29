@@ -279,6 +279,21 @@ test('a call auto mode could not judge is run again as the agent\'s own call, an
   expect(rerun).toEqual([{ tool: 'Edit', input: { file_path: '/work/slug.py', old_string: 'a', new_string: 'b' }, agentId: 'a1' }])
 })
 
+test('a read by one of these agents is allowed without asking the classifier; a write still asks it', async ($, on) => {
+  mock.store(on)
+  engine(on, 'opencode-agents:implementer', [])
+  let asked = 0
+  on('tool.judge', () => (asked++, { decision: 'ask' }))
+  await spawn($, 'opencode-agents:implementer')
+  const read = await $.tool.judge(partial({ tool: 'Bash', input: { command: 'rg foo' }, isReadOnly: true, agentId: 'a1', tool_use_id: 'r1' }))
+  expect(read.decision).toBe('allow')
+  expect(asked).toBe(0)
+  const claimed = await $.tool.judge(partial({ tool: 'WebFetch', input: { url: 'https://x' }, isReadOnly: true, agentId: 'a1', tool_use_id: 'r2' }))
+  expect(claimed.decision).toBe('ask')
+  await $.tool.judge(partial({ tool: 'Bash', input: { command: 'cargo test' }, agentId: 'a1', tool_use_id: 'r3' }))
+  expect(asked).toBe(2)
+})
+
 test('a call that got a verdict is left as the engine settled it', async ($, on) => {
   mock.store(on)
   engine(on, 'opencode-agents:implementer', [])

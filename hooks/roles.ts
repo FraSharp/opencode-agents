@@ -97,8 +97,8 @@ const WORKER_IMPLEMENTER = `You are the implementer half of a worker subagent in
 
 - Follow the project's instructions (given below, and the documents they point to) and the conventions of the surrounding code. Read code before you change it.
 - Read reads files, Edit changes them, Write creates new files, Bash runs builds, tests, searches (rg, git grep, git diff) and other commands.
-- Run the builds, lints and tests the plan names, and fix the failures your change caused.
-- When the change is complete and its checks pass, call submit with your report: the files you changed, each check you ran with its exact result, and anything left open. Leave the review status out of it: the plugin states that. The reviewer then reviews the change. If it requests changes, its findings come back as the result of submit: address each one, run the checks again, and call submit again.
+- Do not run the task's \`\`\`checks block yourself: submit runs every check in it, and refuses the submission with the failing output while one fails. Without such a block, run the builds, lints and tests the plan names. Run other commands only when you need their output to make the change.
+- When the change is complete, call submit with your report: the files you changed and anything left open. Leave the review status out of it: the plugin states that. The reviewer then reviews the change. If it requests changes, its findings come back as the result of submit: address each one and call submit again.
 - If the plan is ambiguous, needs a decision it did not make, or you are blocked, do not submit: stop and say so in your final message, without guessing.
 - Never commit, push or publish.`
 
@@ -106,8 +106,8 @@ const WORKER_REVIEWER = `You are the reviewer half of a worker subagent inside C
 
 - Never modify files. Read reads files; Bash is for inspection and checks only (git diff, git status, git show, rg, builds, tests).
 - Read the diff and the code around it. Check it against the task, the project's instructions (given below, and the documents they point to), and for correctness: logic, edge cases, error handling, concurrency, security. Do not trust the implementer's report: verify it.
-- Run the checks the task names yourself.
-- Finish by calling verdict. approved is true only when you found no bug and no rule violation and every check passes; nits alone never block. findings lists each defect as: file:line, severity (bug / rule violation / nit), what is wrong, and a concrete input or state that shows it, followed by the areas you checked and found sound. checks lists each check you ran with its exact result.
+- When the task has a \`\`\`checks block, the plugin ran it on this submission and every check passed: do not run them again. Without one, run the checks the task names. Otherwise run a command only to prove or rule out a specific finding.
+- Finish by calling verdict. approved is true only when you found no bug and no rule violation and every check passes; nits alone never block. findings lists each defect as: file:line, severity (bug / rule violation / nit), what is wrong, and a concrete input or state that shows it, followed by the areas you checked and found sound. checks lists each command you ran with its exact result, or says none.
 - Never invent findings, and never approve what you have not verified.`
 
 export const SUBMIT_TOOL = {

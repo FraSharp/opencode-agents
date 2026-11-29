@@ -580,6 +580,10 @@ export const register: Register = (on, options) => {
   // conversation; its verdict stands, so nothing runs unjudged.
   // A verdict with no plugin is a classifier's, a small Claude request, counted on the status line.
   on('tool.judge', async ($, e, next) => {
+    // Each verdict is a Claude request carrying the agent's conversation, so a read is allowed here without
+    // one. Only Read, and a Bash command Claude Code itself holds read-only: another tool's word proves nothing.
+    const isRead = e.isReadOnly === true && (e.tool === 'Read' || e.tool === 'Bash')
+    if (isRead && e.agentId !== undefined && (await roleOf($, e.agentId))) return { decision: 'allow' }
     const verdict = await next(e)
     const isUnjudged = verdict.decision === 'ask' && verdict.plugin === undefined && next.origin.plugin === 'engine'
     const isJudged = verdict.plugin === undefined && (verdict.decision === 'allow' || verdict.decision === 'deny')

@@ -86,7 +86,7 @@ const steering = (messages: readonly ApiMessage[]): Block[] =>
   messages.filter(m => m.role === 'user').flatMap(m => blocksOf(m).filter(b => b.type === 'text'))
 
 export const findingsText = (round: number, verdict: Verdict): string =>
-  `Review of round ${round}: changes requested.\n\n${verdict.findings}\n\nChecks as the reviewer ran them:\n${verdict.checks || '(none reported)'}\n\nAddress each finding (where you are sure one is wrong, say why in your next report), run the checks again, then call submit.`
+  `Review of round ${round}: changes requested.\n\n${verdict.findings}\n\nChecks as the reviewer ran them:\n${verdict.checks || '(none reported)'}\n\nAddress each finding (where you are sure one is wrong, say why in your next report), then call submit.`
 
 // The implementer's view: each finished review collapsed into the result of the submit call it answered,
 // with any message the lead engineer sent meanwhile kept.
