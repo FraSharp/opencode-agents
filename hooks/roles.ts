@@ -15,6 +15,7 @@ export type Settings = {
   transport: 'stream' | 'http'
   includeAutoMemory: boolean
   maxRounds: number
+  judgeCalls: boolean
 }
 
 export type Role = {
@@ -38,6 +39,7 @@ export const DEFAULTS: Settings = {
   transport: 'stream',
   includeAutoMemory: false,
   maxRounds: 3,
+  judgeCalls: true,
 }
 
 export function settingsFrom(options: Readonly<Record<string, unknown>>): Settings {
@@ -45,7 +47,7 @@ export function settingsFrom(options: Readonly<Record<string, unknown>>): Settin
     const value = options[key]
     return typeof value === 'string' && value.trim() ? value.trim() : String(DEFAULTS[key])
   }
-  const flag = (key: 'background' | 'includeAutoMemory'): boolean =>
+  const flag = (key: 'background' | 'includeAutoMemory' | 'judgeCalls'): boolean =>
     typeof options[key] === 'boolean' ? (options[key] as boolean) : DEFAULTS[key]
   const compactAt = typeof options.compactAt === 'number' && options.compactAt >= 100_000 ? Math.floor(options.compactAt) : DEFAULTS.compactAt
   return {
@@ -59,6 +61,7 @@ export function settingsFrom(options: Readonly<Record<string, unknown>>): Settin
     transport: options.transport === 'http' ? 'http' : 'stream',
     includeAutoMemory: flag('includeAutoMemory'),
     maxRounds: typeof options.maxRounds === 'number' && options.maxRounds >= 1 ? Math.min(10, Math.floor(options.maxRounds)) : DEFAULTS.maxRounds,
+    judgeCalls: flag('judgeCalls'),
   }
 }
 

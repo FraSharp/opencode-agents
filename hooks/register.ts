@@ -3,7 +3,7 @@ import { catalogOf, curlStreams, isTransient, statusOf, usageOf, viaCurl, viaHtt
 import { checkModel, limitReached, usageLine, type ModelInfo, type Window } from './catalog.js'
 import { errorText, requestFor, StepFolder, type ApiMessage, type ReasoningMemory, type StepOutcome, type ToolDef } from './convert.js'
 import { anchorOf, cutPoint, estimateTokens, transcriptOf, viewOf, type Summary } from './context.js'
-import { fingerprintOf, treeChange } from './guard.js'
+import { dangerOf, fingerprintOf, treeChange } from './guard.js'
 import { CHECKS_HEAD, checksOf, finalReport, fullName, implementerView, isDecisive, loopOf, reviewerView, SUBMIT, VERDICT, type Phase } from './loop.js'
 import { HANDBACK, isInspector, isRoleName, offersHandback, phaseRole, roleNameOf, rolesFrom, SCHEMAS, settingsFrom, SUBMIT_TOOL, VERDICT_TOOL, type Role, type RoleName, type Settings } from './roles.js'
 
@@ -582,8 +582,13 @@ export const register: Register = (on, options) => {
   on('tool.judge', async ($, e, next) => {
     // Each verdict is a Claude request carrying the agent's conversation, so a read is allowed here without
     // one. Only Read, and a Bash command Claude Code itself holds read-only: another tool's word proves nothing.
+    // With judgeCalls off, no classifier request is spent on these agents: a local rule list refuses the dangerous calls.
     const isRead = e.isReadOnly === true && (e.tool === 'Read' || e.tool === 'Bash')
-    if (isRead && e.agentId !== undefined && (await roleOf($, e.agentId))) return { decision: 'allow' }
+    const isUnjudgedByChoice = !settingsFrom(options).judgeCalls
+    if ((isRead || isUnjudgedByChoice) && e.agentId !== undefined && (await roleOf($, e.agentId))) {
+      const danger = isUnjudgedByChoice ? dangerOf(e.tool, (e.input ?? {}) as Record<string, unknown>, await $.session.cwd()) : null
+      return danger ? { decision: 'deny', reason: danger } : { decision: 'allow' }
+    }
     const verdict = await next(e)
     const isUnjudged = verdict.decision === 'ask' && verdict.plugin === undefined && next.origin.plugin === 'engine'
     const isJudged = verdict.plugin === undefined && (verdict.decision === 'allow' || verdict.decision === 'deny')

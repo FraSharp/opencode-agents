@@ -294,6 +294,20 @@ test('a read by one of these agents is allowed without asking the classifier; a 
   expect(asked).toBe(2)
 })
 
+test('with judgeCalls off, calls by these agents never ask the classifier, and the rule list refuses the dangerous ones', { options: { judgeCalls: false } }, async ($, on) => {
+  mock.store(on)
+  engine(on, 'opencode-agents:implementer', [])
+  let asked = 0
+  on('tool.judge', () => (asked++, { decision: 'ask' }))
+  await spawn($, 'opencode-agents:implementer')
+  const edit = await $.tool.judge(partial({ tool: 'Bash', input: { command: 'cargo test' }, agentId: 'a1', tool_use_id: 'k1' }))
+  expect(edit.decision).toBe('allow')
+  const push = await $.tool.judge(partial({ tool: 'Bash', input: { command: 'git push' }, agentId: 'a1', tool_use_id: 'k3' }))
+  expect(push.decision).toBe('deny')
+  await $.tool.judge(partial({ tool: 'Edit', input: { file_path: '/work/a' }, tool_use_id: 'k2' }))
+  expect(asked).toBe(1)
+})
+
 test('a call that got a verdict is left as the engine settled it', async ($, on) => {
   mock.store(on)
   engine(on, 'opencode-agents:implementer', [])

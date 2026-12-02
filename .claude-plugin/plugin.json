@@ -1,6 +1,6 @@
 {
   "name": "opencode-agents",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Claude Code subagents that run on an OpenCode Go subscription: an investigator, an implement-and-review worker loop, an implementer and a reviewer, plus a playbook skill for leading them.",
   "userConfig": {
     "apiKey": {
@@ -77,6 +77,12 @@
       "title": "Share auto-memory",
       "description": "Also send Claude Code's auto-memory files to the provider with the project instructions.",
       "default": false
+    },
+    "judgeCalls": {
+      "type": "boolean",
+      "title": "Judge agents' calls in auto mode",
+      "description": "In auto mode, Claude Code's classifier judges these agents' non-read calls, one small Claude request each. Off: no classifier request; a built-in rule list refuses dangerous commands and edits outside the project instead.",
+      "default": true
     }
   },
   "author": {
