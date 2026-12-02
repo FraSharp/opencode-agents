@@ -279,6 +279,23 @@ test('a call auto mode could not judge is run again as the agent\'s own call, an
   expect(rerun).toEqual([{ tool: 'Edit', input: { file_path: '/work/slug.py', old_string: 'a', new_string: 'b' }, agentId: 'a1' }])
 })
 
+test('with judgeCalls off, a call auto mode refuses for want of a server verdict is run again as ours, with no classifier request', { options: { judgeCalls: false } }, async ($, on) => {
+  mock.store(on)
+  engine(on, 'opencode-agents:implementer', [])
+  let asked = 0
+  const rerun: unknown[] = []
+  on('tool.judge', () => (asked++, { decision: 'ask' }))
+  on('tool.call', () => partial<ToolCallResult>({ result: {}, isError: true, text: 'the request that produced this action did not ask for one' }))
+  on('agent.call', (_, e) => (rerun.push(e), { value: partial<ToolCallResult>({ result: { ok: true }, text: 'switched' }) }))
+  await spawn($, 'opencode-agents:implementer')
+  const verdict = await $.tool.judge(partial({ tool: 'Bash', input: { command: 'git checkout -b fix' }, agentId: 'a1', tool_use_id: 'w1' }))
+  expect(verdict.decision).toBe('allow')
+  const ran = await $.tool.call(partial<never>({ tool: 'Bash', command: 'git checkout -b fix', agentId: 'a1', tool_use_id: 'w1' }))
+  expect(ran.text).toBe('switched')
+  expect(rerun).toEqual([{ tool: 'Bash', input: { command: 'git checkout -b fix' }, agentId: 'a1' }])
+  expect(asked).toBe(0)
+})
+
 test('a read by one of these agents is allowed without asking the classifier; a write still asks it', async ($, on) => {
   mock.store(on)
   engine(on, 'opencode-agents:implementer', [])

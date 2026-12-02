@@ -587,7 +587,11 @@ export const register: Register = (on, options) => {
     const isUnjudgedByChoice = !settingsFrom(options).judgeCalls
     if ((isRead || isUnjudgedByChoice) && e.agentId !== undefined && (await roleOf($, e.agentId))) {
       const danger = isUnjudgedByChoice ? dangerOf(e.tool, (e.input ?? {}) as Record<string, unknown>, await $.session.cwd()) : null
-      return danger ? { decision: 'deny', reason: danger } : { decision: 'allow' }
+      if (danger) return { decision: 'deny', reason: danger }
+      // A hook's allow stands in for the classifier only on this plugin's own `$.agent.call`; on the model's
+      // call auto mode still wants a server verdict and refuses, so `tool.call` runs it again as ours.
+      if (next.origin.plugin !== $.plugin.name) unjudged.add(e.tool_use_id)
+      return { decision: 'allow' }
     }
     const verdict = await next(e)
     const isUnjudged = verdict.decision === 'ask' && verdict.plugin === undefined && next.origin.plugin === 'engine'
